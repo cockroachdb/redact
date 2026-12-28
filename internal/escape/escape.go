@@ -64,7 +64,23 @@ func InternalEscapeBytes(b []byte, startLoc int, breakNewLines, strip bool) (res
 	// already copied into res (if copied=true).
 	k := 0
 
-	for i := startLoc; i < len(b); i++ {
+	// In the common case, there is nothing to escape. Find the first byte that may
+	// need it with IndexByte, which is much faster than the loop below. This relies
+	// on all markers starting with the same byte, which the markers package
+	// verifies.
+	first := len(b)
+	if startLoc < len(b) {
+		if i := bytes.IndexByte(b[startLoc:], start[0]); i >= 0 {
+			first = startLoc + i
+		}
+		if breakNewLines {
+			if i := bytes.IndexByte(b[startLoc:first], '\n'); i >= 0 {
+				first = startLoc + i
+			}
+		}
+	}
+
+	for i := first; i < len(b); i++ {
 		if breakNewLines && b[i] == '\n' {
 			if !copied {
 				// We only allocate an output slice when we know we definitely
