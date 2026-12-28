@@ -111,6 +111,10 @@ type pp struct {
 	// CUSTOM: override safety in recursive calls.
 	override overrideMode
 
+	// CUSTOM: skipSimpleArg is set if the next argument is known to not be
+	// handled by printSimpleArg.
+	skipSimpleArg bool
+
 	// arg holds the current item, as an interface{}.
 	arg interface{}
 
@@ -253,7 +257,13 @@ func Print(a ...interface{}) (n int, err error) {
 // Sprint formats using the default formats for its operands and returns the resulting string.
 // Spaces are added between operands when neither is a string.
 func Sprint(a ...interface{}) m.RedactableString {
+	if len(a) == 1 {
+		if s, ok := sprintSimpleArg(a[0]); ok {
+			return s
+		}
+	}
 	p := newPrinter()
+	p.skipSimpleArg = len(a) == 1
 	p.doPrint(a)
 	s := p.buf.TakeRedactableString()
 	p.free()
@@ -697,6 +707,12 @@ func (p *pp) handleMethods(verb rune) (handled bool) {
 
 
 func (p *pp) printArg(arg interface{}, verb rune) {
+	if p.skipSimpleArg {
+		p.skipSimpleArg = false
+	} else if p.printSimpleArg(arg, verb) {
+		return
+	}
+
 	t := reflect.TypeOf(arg)
 	if safeTypeRegistry[t] {
 		defer p.startSafeOverride().restore()
