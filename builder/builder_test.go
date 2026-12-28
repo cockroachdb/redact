@@ -156,3 +156,29 @@ func TestMixedWrites(t *testing.T) {
 		}
 	})
 }
+
+func TestPrintfRepeatedly(t *testing.T) {
+	// Printing reuses internal buffers. Verify that they are not aliased by
+	// earlier results.
+	const n = 100
+	var builders [n]StringBuilder
+	for i := range builders {
+		builders[i].Printf("safe %s %d", fmt.Sprintf("unsafe-%d", i), w.Safe(i))
+		builders[i].Print(" unsafe")
+	}
+	for i := range builders {
+		expected := m.RedactableString(fmt.Sprintf("safe ‹unsafe-%d› %d‹ unsafe›", i, i))
+		if actual := builders[i].RedactableString(); actual != expected {
+			t.Errorf("expected %q, got %q", expected, actual)
+		}
+	}
+}
+
+func BenchmarkStringBuilderPrintf(b *testing.B) {
+	b.ReportAllocs()
+	var sb StringBuilder
+	for i := 0; i < b.N; i++ {
+		sb.Reset()
+		sb.Printf("sending request to %s: %d bytes, attempt %d", "127.0.0.1:1234", 12345, w.Safe(2))
+	}
+}
