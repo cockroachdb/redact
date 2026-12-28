@@ -14,7 +14,10 @@
 
 package rfmt
 
-import i "github.com/cockroachdb/redact/interfaces"
+import (
+	i "github.com/cockroachdb/redact/interfaces"
+	b "github.com/cockroachdb/redact/internal/buffer"
+)
 
 // SafeString implements SafePrinter.
 func (p *pp) SafeString(s i.SafeString) {
@@ -59,6 +62,18 @@ func (p *pp) SafeBytes(r i.SafeBytes) {
 }
 
 func (p *pp) Print(args ...interface{}) {
+	if len(args) == 1 {
+		// Like below, the argument is not affected by the state of p other than its
+		// buffer.
+		prevMode := p.buf.GetMode()
+		p.buf.SetMode(b.SafeEscaped)
+		ok := p.printSimpleArgWithOverride(args[0], 'v', noOverride)
+		p.buf.SetMode(prevMode)
+		if ok {
+			return
+		}
+	}
+
 	defer p.buf.SetMode(p.buf.GetMode())
 	np := newPrinter()
 	np.buf = p.buf

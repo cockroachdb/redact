@@ -74,6 +74,22 @@ func StringWithoutMarkers(f SafeFormatter) string {
 	return Sprint(f).StripMarkers()
 }
 
+// Append is like Sprint but appends the result to the provided bytes,
+// and returns the updated slice. It is the counterpart of fmt.Append.
+//
+// The existing contents are not inspected. In particular, if they end
+// with an unsafe bit and the new ones start with one, the two are not
+// merged.
+func Append(dst RedactableBytes, args ...interface{}) RedactableBytes {
+	return rfmt.Append(dst, args...)
+}
+
+// Appendf is like Sprintf but appends the result to the provided bytes,
+// and returns the updated slice. See Append.
+func Appendf(dst RedactableBytes, format string, args ...interface{}) RedactableBytes {
+	return rfmt.Appendf(dst, format, args...)
+}
+
 // Fprint is like Sprint but outputs the redactable
 // string to the provided Writer.
 func Fprint(w io.Writer, args ...interface{}) (n int, err error) {

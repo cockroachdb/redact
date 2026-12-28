@@ -58,3 +58,42 @@ func BenchmarkRedactCall_HashWithSalt(b *testing.B) {
 	}
 }
 
+type benchStringer struct{ s string }
+
+func (s *benchStringer) String() string { return s.s }
+
+type benchSafeStringer struct{ benchStringer }
+
+func (*benchSafeStringer) SafeValue() {}
+
+// BenchmarkSprintArg prints a single value of various types.
+func BenchmarkSprintArg(b *testing.B) {
+	for _, bc := range []struct {
+		name string
+		arg  interface{}
+	}{
+		{"string", "127.0.0.1:12345"},
+		{"int", 12345},
+		{"safe-string", Safe("127.0.0.1:12345")},
+		{"safe-int", SafeInt(12345)},
+		{"stringer", &benchStringer{"b723706d"}},
+		{"safe-stringer", &benchSafeStringer{benchStringer{"b723706d"}}},
+		{"redactable-string", RedactableString("r1/2:‹a›")},
+		{"float", 1.5},
+		{"struct", struct{ a, b int }{1, 2}},
+	} {
+		b.Run(bc.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for i := 0; i < b.N; i++ {
+				_ = Sprint(bc.arg)
+			}
+		})
+	}
+}
+
+func BenchmarkSprintfMessage(b *testing.B) {
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		_ = Sprintf("r%d: sending batch %s to %s, attempt %d", SafeInt(5), "1 Get", &benchStringer{"n1"}, Safe(3))
+	}
+}
