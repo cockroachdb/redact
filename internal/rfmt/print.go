@@ -210,7 +210,7 @@ func (p *pp) WriteString(s string) (ret int, err error) {
 func Fprintf(w io.Writer, format string, a ...interface{}) (n int, err error) {
 	p := newPrinter()
 	p.doPrintf(format, a)
-	n, err = w.Write([]byte(p.buf.TakeRedactableBytes()))
+	n, err = w.Write([]byte(p.buf.RedactableBytes()))
 	p.free()
 	return
 }
@@ -238,7 +238,7 @@ func Sprintf(format string, a ...interface{}) m.RedactableString {
 func Fprint(w io.Writer, a ...interface{}) (n int, err error) {
 	p := newPrinter()
 	p.doPrint(a)
-	n, err = w.Write([]byte(p.buf.TakeRedactableBytes()))
+	n, err = w.Write([]byte(p.buf.RedactableBytes()))
 	p.free()
 	return
 }
@@ -270,7 +270,7 @@ func Sprint(a ...interface{}) m.RedactableString {
 func Fprintln(w io.Writer, a ...interface{}) (n int, err error) {
 	p := newPrinter()
 	p.doPrintln(a)
-	n, err = w.Write([]byte(p.buf.TakeRedactableBytes()))
+	n, err = w.Write([]byte(p.buf.RedactableBytes()))
 	p.free()
 	return
 }

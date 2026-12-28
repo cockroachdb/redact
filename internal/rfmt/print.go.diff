@@ -131,7 +131,7 @@
  	p := newPrinter()
  	p.doPrintf(format, a)
 -	n, err = w.Write(p.buf)
-+	n, err = w.Write([]byte(p.buf.TakeRedactableBytes()))
++	n, err = w.Write([]byte(p.buf.RedactableBytes()))
  	p.free()
  	return
  }
@@ -153,7 +153,7 @@
  	p := newPrinter()
  	p.doPrint(a)
 -	n, err = w.Write(p.buf)
-+	n, err = w.Write([]byte(p.buf.TakeRedactableBytes()))
++	n, err = w.Write([]byte(p.buf.RedactableBytes()))
  	p.free()
  	return
  }
@@ -175,7 +175,7 @@
  	p := newPrinter()
  	p.doPrintln(a)
 -	n, err = w.Write(p.buf)
-+	n, err = w.Write([]byte(p.buf.TakeRedactableBytes()))
++	n, err = w.Write([]byte(p.buf.RedactableBytes()))
  	p.free()
  	return
  }
